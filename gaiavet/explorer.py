@@ -49,8 +49,8 @@ class GaiaExplorer:
             for every OTHER table, with 1/0 telling whether each row's
             `source_id` also appears in `other`. Computed after subsampling,
             so it reflects the sampled rows. Example: with
-            reference="grouped" and tables loose/strict, grouped gets
-            ``in_loose`` and ``in_strict``.
+            reference="grouped" and tables selected/tight, grouped gets
+            ``in_selected`` and ``in_tight``.
         random_state : int
             Seed for the subsampling, for reproducibility.
 
@@ -126,7 +126,7 @@ class GaiaExplorer:
         return list(self.tables.keys())
 
     def __getitem__(self, name):
-        """Shortcut: cl['loose'] == cl.tables['loose']."""
+        """Shortcut: cl['selected'] == cl.tables['selected']."""
         return self.tables[name]
 
     # ──────────────────────────────────────────────────────────────────────
@@ -1719,7 +1719,7 @@ class GaiaExplorer:
             ``n_jobs`` (with underscore), not ``njobs``.
         plot : bool
             If True (and n_components ≥ 2), after projecting draw the embedding
-            of each table in gray with loose (green) and strict (red) overlaid
+            of each table in gray with selected (green) and tight (red) overlaid
             (when those membership columns exist).
         plot_figsize : (float, float)
             Figure size for the embedding plot.
@@ -1782,20 +1782,20 @@ class GaiaExplorer:
                       f"{X.shape[1]} features → {n_components}D")
                 print(f"  Added columns: {added}")
 
-            # Embedding plot: grouped (gris) + loose (verde) + strict (rojo)
+            # Embedding plot: grouped (grey) + selected (green) + tight (red)
             if plot and n_components >= 2:
                 ex, ey = f"{method}_0", f"{method}_1"
                 fig, ax = plt.subplots(figsize=plot_figsize)
                 self.plot_scatter(name=nm, x=ex, y=ey, color="gray",
                                   s=0.5, alpha=0.3, label=nm, ax=ax)
-                if "in_loose" in df.columns:
-                    self.plot_scatter(name=nm, query="in_loose == 1", x=ex, y=ey,
+                if "in_selected" in df.columns:
+                    self.plot_scatter(name=nm, query="in_selected == 1", x=ex, y=ey,
                                       color="green", s=1, alpha=0.5,
-                                      label="loose", ax=ax)
-                if "in_strict" in df.columns:
-                    self.plot_scatter(name=nm, query="in_strict == 1", x=ex, y=ey,
+                                      label="selected", ax=ax)
+                if "in_tight" in df.columns:
+                    self.plot_scatter(name=nm, query="in_tight == 1", x=ex, y=ey,
                                       color="red", s=1, alpha=0.5,
-                                      label="strict", ax=ax)
+                                      label="tight", ax=ax)
                 ax.set_title(f"{nm}: {method.upper()} embedding")
                 plt.tight_layout()
                 plt.show()
@@ -2015,8 +2015,8 @@ class GaiaExplorer:
         query : str or None
             pandas query string applied to every listed table before plotting
             (rows, density and size mapping all use the filtered subset).
-            Example: ``query="in_strict == 1"`` to keep only rows that are in
-            the strict table. For column names with dots/spaces use backticks,
+            Example: ``query="in_tight == 1"`` to keep only rows that are in
+            the tight table. For column names with dots/spaces use backticks,
             e.g. ``query="`kep.0.fmass` > 0.5"``.
         group_by : str or None
             Column name. If given, each table is split by the unique non-null

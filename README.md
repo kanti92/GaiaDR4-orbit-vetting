@@ -11,7 +11,7 @@ Machine-learning vetting of astrometric orbital solutions from the [Gaia](https:
 
 ## The problem
 
-Gaia measures the position of each star about a hundred times over the mission. A companion makes the star wobble, and the pipeline fits a Keplerian orbit when the wobble is significant. The catalogue of such fits is large and mixed. The danger is not the absence of signal, most solutions have signal. The danger is the **spurious orbit**, typically a long-period binary whose partially covered arc is fitted with a shorter-period, smaller-amplitude Keplerian, or a scan-angle artefact dressed as an orbit. Axis-aligned threshold cuts on a handful of quality indicators (the usual "loose" and "strict" selections) lose real companions just below a threshold and keep spurious fits that pass every cut.
+Gaia measures the position of each star about a hundred times over the mission. A companion makes the star wobble, and the pipeline fits a Keplerian orbit when the wobble is significant. The catalogue of such fits is large and mixed. The danger is not the absence of signal, most solutions have signal. The danger is the **spurious orbit**, typically a long-period binary whose partially covered arc is fitted with a shorter-period, smaller-amplitude Keplerian, or a scan-angle artefact dressed as an orbit. Axis-aligned threshold cuts on a handful of quality indicators (the usual wide and tight selections) lose real companions just below a threshold and keep spurious fits that pass every cut.
 
 Supervised classification needs clean labels of both classes, and here they are scarce and biased:
 
@@ -90,7 +90,7 @@ The notebooks are stored without outputs. The first, second and fourth run on th
 | `gaiavet/features.py` | derived features, image-domain join, physical cut, table clean-up, feature matrix |
 | `gaiavet/labels.py` | anchor filtering, recovered-orbit curation (period and amplitude match), label sets |
 | `gaiavet/pu.py` | PU bagging with anchored negatives, model families, held-out validation, calibration, operating curve, SHAP helpers |
-| `gaiavet/orbit_reality.py` | calibrated supervised scorer, RV labels and cross-domain self-labels, train-on-grouped / apply-on-loose |
+| `gaiavet/orbit_reality.py` | calibrated supervised scorer, RV labels and cross-domain self-labels, train on the full table, apply to the delivered selection |
 | `gaiavet/vae.py` | residual VAE, training with KL warm-up, latent diagnostics |
 | `gaiavet/synthetic.py` | synthetic solution tables and anchor catalogues |
 | `notebooks/` | the four notebooks above |

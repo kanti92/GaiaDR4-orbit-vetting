@@ -9,17 +9,17 @@ from gaiavet import GaiaExplorer
 
 @pytest.fixture
 def explorer(labelled):
-    loose = labelled[labelled["kep.0.snr_as"] > 10]
-    return GaiaExplorer(tables={"grouped": labelled, "loose": loose}, reference="grouped")
+    selected = labelled[labelled["kep.0.snr_as"] > 10]
+    return GaiaExplorer(tables={"grouped": labelled, "selected": selected}, reference="grouped")
 
 
 def test_membership_column_and_accessors(explorer, labelled):
     g = explorer["grouped"]
-    assert "in_loose" in g.columns
-    assert g["in_loose"].sum() == len(explorer["loose"])
-    assert explorer.table_names == ["grouped", "loose"]
+    assert "in_selected" in g.columns
+    assert g["in_selected"].sum() == len(explorer["selected"])
+    assert explorer.table_names == ["grouped", "selected"]
     # the input frame is not modified
-    assert "in_loose" not in labelled.columns
+    assert "in_selected" not in labelled.columns
 
 
 def test_rejects_bad_inputs(labelled):
@@ -45,5 +45,5 @@ def test_normalize_adds_columns(explorer):
 
 
 def test_rows_in_common(explorer):
-    common = explorer.rows_in_common("grouped", "loose", verbose=False)
-    assert len(common) == len(explorer["loose"])
+    common = explorer.rows_in_common("grouped", "selected", verbose=False)
+    assert len(common) == len(explorer["selected"])

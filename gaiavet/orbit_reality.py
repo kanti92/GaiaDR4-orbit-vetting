@@ -7,7 +7,7 @@ __author__ = "Carles Cantero Mitjans"
 
     Shared feature and label backbone for a per-source P_real = P(real orbit | features), trained on
     the full candidate table ("grouped", which spans the whole dynamic range of the features) and
-    applied to the delivered selection ("loose"). Two label sources plug into the same modelling layer:
+    applied to the delivered selection ("selected"). Two label sources plug into the same modelling layer:
 
       * cross_domain_self_labels   Gaia-only. The astrometric domain (third-harmonic frequency shift,
                                    physical cut) and the image domain (SEA power ratio, IPD harmonic
@@ -39,7 +39,7 @@ MG = ROOT / "merged"
 ASTROM = ROOT / "all_source_astrometry.parquet"
 KS = ROOT / "known_systems"
 MODS = ["K1A0", "K1A2", "K1A3", "K2A0"]
-DNU_H3_CUT = 3.0 / (30 * 66)            # ~1.5152e-3 /d, the physical third-harmonic cut applied in `loose`
+DNU_H3_CUT = 3.0 / (30 * 66)            # ~1.5152e-3 /d, the physical third-harmonic cut applied in `selected`
 
 # RV anchor catalogues (file names inside KS), by role. Adapt to your own curated catalogues.
 ANCHOR_FILES = {
@@ -115,7 +115,7 @@ def cross_domain_self_labels(d, image_q=0.66, snr_as_min=1.0):
         real     (+1): astrometric clean (dnuH3Best ≤ cut) AND image clean (bottom `1-image_q`) AND
                        detectable (snr_as > min);
         unlabeled    : disagreements (the hard middle → left to the classifier / RV).
-    NOTE: the spurious labels require dnuH3Best > cut, which `loose` already removed — so on the loose
+    NOTE: the spurious labels require dnuH3Best > cut, which `selected` already removed — so on the selected
     *application* set the classifier must lean on the OTHER (unspent) features (SEA/das/amp3th/DBIC).
     That is intended: it catches the residual spurious the dnu cut missed but the image domain flags.
     """
@@ -190,7 +190,7 @@ def rv_labels(period_tol=0.10):
 
 
 # ===========================================================================================
-# Modeling layer (shared by both notebooks): assemble -> pipeline -> train(grouped)/apply(loose)
+# Modeling layer (shared by both notebooks): assemble -> pipeline -> train(grouped)/apply(selected)
 # ===========================================================================================
 MODEL_GROUPS = {'K1': ['K1A0', 'K1A2', 'K1A3'], 'K2': ['K2A0']}   # K2A0 has extra kep.1.* features
 
@@ -222,30 +222,30 @@ def build_pipeline(kind='logistic', n_train=None):
     return CalibratedClassifierCV(base, cv=3, method='isotonic')
 
 def train_apply(models, labels, kind='logistic', return_model=False):
-    """Fit on the labeled `grouped` rows of a model group, apply to that group's `loose` rows.
-    `labels`: Series source_id→{+1 real, -1 spurious} (NaN/absent = unlabeled). Returns P_real on loose."""
+    """Fit on the labeled `grouped` rows of a model group, apply to that group's `selected` rows.
+    `labels`: Series source_id→{+1 real, -1 spurious} (NaN/absent = unlabeled). Returns P_real on selected."""
     Xg = assemble('grouped', models)
     y  = labels.reindex(Xg.index)
     tr = y.notna()
     if tr.sum() < 50 or y[tr].nunique() < 2:
         raise ValueError(f'insufficient labels for {models}: {int(tr.sum())} labeled, {y[tr].nunique()} classes')
     pipe = build_pipeline(kind, n_train=int(tr.sum())).fit(Xg.loc[tr], y.loc[tr].astype(int))
-    Xl = assemble('loose', models)
+    Xl = assemble('selected', models)
     j  = list(pipe.classes_).index(1)
     p  = pd.Series(pipe.predict_proba(Xl)[:, j], index=Xl.index, name='P_real')
     return (p, pipe) if return_model else p
 
-def score_loose(labels, kind='logistic'):
-    """Run train_apply over all model groups and concatenate P_real for the whole merged loose sample."""
+def score_selected(labels, kind='logistic'):
+    """Run train_apply over all model groups and concatenate P_real for the whole merged selected sample."""
     return pd.concat([train_apply(g, labels, kind=kind) for g in MODEL_GROUPS.values()])
 
 # --- validation helpers --------------------------------------------------------------------
 def contamination_by_score(P_real, n_bins=5):
     """Population-prior validation (Approach 1): edge-on / high-e / median snr_as vs P_real bins,
-    pooled over all loose models. Real orbits should sit at HIGH P_real with LOW edge-on/high-e."""
+    pooled over all selected models. Real orbits should sit at HIGH P_real with LOW edge-on/high-e."""
     parts = []
     for m in MODS:
-        d = load_model('loose', m, with_ipdsea=False)
+        d = load_model('selected', m, with_ipdsea=False)
         e  = pd.to_numeric(d['kep.0.e'], errors='coerce').astype('float64')
         ac = np.abs(np.cos(pd.to_numeric(d['kep.0.i'], errors='coerce').astype('float64')))
         sa = pd.to_numeric(d['kep.0.snr_as'], errors='coerce').astype('float64')
