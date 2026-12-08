@@ -36,7 +36,7 @@ shap = ["shap"]
 dev = ["pytest", "ruff", "lightgbm"]
 
 [project.urls]
-Repository = "https://github.com/kanti92/gaia-orbit-vetting"
+Repository = "https://github.com/kanti92/GaiaDR4-orbit-vetting"
 
 [tool.setuptools.packages.find]
 include = ["gaiavet*"]

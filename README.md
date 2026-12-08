@@ -1,10 +1,10 @@
-# gaia-orbit-vetting
+# GaiaDR4-orbit-vetting
 
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.12-blue.svg)](https://www.python.org/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.6-f89939.svg)](https://scikit-learn.org/)
 [![LightGBM](https://img.shields.io/badge/LightGBM-4-9acd32.svg)](https://lightgbm.readthedocs.io/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5-ee4c2c.svg)](https://pytorch.org/)
-[![tests](https://github.com/kanti92/gaia-orbit-vetting/actions/workflows/tests.yml/badge.svg)](https://github.com/kanti92/gaia-orbit-vetting/actions/workflows/tests.yml)
+[![tests](https://github.com/kanti92/GaiaDR4-orbit-vetting/actions/workflows/tests.yml/badge.svg)](https://github.com/kanti92/GaiaDR4-orbit-vetting/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Machine-learning vetting of astrometric orbital solutions from the [Gaia](https://www.cosmos.esa.int/web/gaia) mission. Given a catalogue of Keplerian fits to the astrometric motion of stars, the package answers one question per source, **is this orbit real, or is it a spurious fit?**, with a calibrated score instead of a yes/no threshold. It was developed during my work in the Gaia Data Processing and Analysis Consortium (DPAC) on the exoplanet and substellar-companion pipeline, in preparation for Gaia Data Release 4. This repository contains the code and the method; the data products, the anchor catalogues and the results belong to the consortium and are not included.
@@ -34,8 +34,8 @@ Three complementary tools, in `gaiavet/`.
 ## Installation
 
 ```bash
-git clone https://github.com/kanti92/gaia-orbit-vetting.git
-cd gaia-orbit-vetting
+git clone https://github.com/kanti92/GaiaDR4-orbit-vetting.git
+cd GaiaDR4-orbit-vetting
 pip install -e .                       # numpy, pandas, scikit-learn, matplotlib, seaborn, pyarrow
 pip install -e .[boosting,clustering]  # + lightgbm, xgboost, umap-learn, hdbscan
 pip install -e .[vae,shap]             # + torch, shap
