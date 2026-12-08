@@ -7,7 +7,7 @@
 [![tests](https://github.com/kanti92/GaiaDR4-orbit-vetting/actions/workflows/tests.yml/badge.svg)](https://github.com/kanti92/GaiaDR4-orbit-vetting/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Machine-learning vetting of the orbit catalogue of the [Gaia](https://www.cosmos.esa.int/web/gaia) space mission. The catalogue lists, for hundreds of thousands of stars, an orbit fitted to the motion of the star, and a fraction of those orbits are not real. The package answers one question per star, **is this orbit real, or is it a spurious fit?**, with a calibrated probability instead of a yes/no threshold. It was developed during my work in the Gaia Data Processing and Analysis Consortium (DPAC) on the exoplanet and substellar-companion pipeline, in preparation for Gaia Data Release 4. It also contains the quality analysis of the individual measurements that feed the fits, the stage that comes before any orbit exists. This repository contains the code and the method. The data products, the anchor catalogues and the results belong to the consortium and are not included.
+Machine-learning vetting of the orbit catalogue of the [Gaia](https://www.cosmos.esa.int/web/gaia) space mission. The catalogue lists, for hundreds of thousands of stars, an orbit fitted to the motion of the star, and a fraction of those orbits are not real. The package answers one question per star, **is this orbit real, or is it a spurious fit?**, with a calibrated probability instead of a yes/no threshold. It was developed during my work in the Gaia Data Processing and Analysis Consortium (DPAC) on the exoplanet and substellar-companion pipeline, in preparation for Gaia Data Release 4. This repository contains the code and the method. The data products, the anchor catalogues and the results belong to the consortium and are not included.
 
 ## The problem
 
@@ -16,8 +16,6 @@ Machine-learning vetting of the orbit catalogue of the [Gaia](https://www.cosmos
 Gaia is a space telescope of the European Space Agency that has measured the position on the sky of about two billion stars, roughly a hundred times each, over ten years. A star with an unseen companion, a planet or a faint star, does not move in a straight line, it wobbles around the common centre of mass. When the wobble is significant the Gaia pipeline fits a Keplerian orbit to it, the same two-body orbit that describes the planets around the Sun.
 
 The outcome is a table with one row per star and a few dozen columns. Some columns are the fitted orbital parameters, the period, the eccentricity, the inclination and the angular size of the wobble. The rest are diagnostics of the fit, how significant the orbit is against a no-orbit model, how good the fit is, how large the residuals are, how well constrained the period is, and the amplitude of harmonics tied to the scanning pattern of the satellite. Nothing in the table says whether a row is a real orbit or not.
-
-Each row rests on a few tens of transits of the star across the focal plane, and each transit on nine CCD measurements. Every measurement carries a processing flag, the gate that shortened the exposure if the star is bright, and the class of the read-out window. Which flag values are accepted decides how many measurements of a star reach the fit, and a whitelist that is too narrow discards the brightest stars, precisely the ones the confirmation surveys know best.
 
 ### The task
 
@@ -37,9 +35,7 @@ Radial-velocity surveys observe bright, nearby stars. Brightness and distance th
 
 ## What the package does
 
-Four complementary tools, in `gaiavet/`.
-
-**Quality of the epoch astrometry** (`epochs.py`). The upstream stage. On a per-CCD table (one row per source, transit and CCD) it attaches the photometry, converts fluxes to magnitudes, numbers the CCD columns, and tabulates which flag values appear with which gates, window classes and CCD columns, per magnitude window. Its main product is the **retention curve**, the fraction of the measurements of each star that a flag whitelist keeps as a function of magnitude, compared between a baseline whitelist and candidate extensions, which is how a flag that only penalises bright stars is identified and a whitelist is argued for. It also finds transits duplicated within a few seconds, a book-keeping artefact that would otherwise count twice in the fit.
+Three complementary tools, in `gaiavet/`.
 
 **Exploration and clustering** (`explorer.py`, class `GaiaExplorer`). Holds the candidate table and the subsets that pass the cuts, cleans them, recommends and applies a per-feature normalisation, embeds the quality features with UMAP and clusters them (EVoC, HDBSCAN or KMeans). The cut membership is never a clustering feature, only a colour, so the clustering can disagree with the cuts in a useful way, cut-passers inside a junk cluster are candidate false positives, and sources outside the cuts inside the dense "companion" cluster are candidate recoveries. A residual variational autoencoder (`vae.py`) offers an alternative latent space, with the diagnostics that tell a useful one from a collapsed one.
 
@@ -91,46 +87,29 @@ curve = pu.completeness_contamination(*pu.honest_calibration(pos["held"], neg["h
 
 On real tables, replace the synthetic sample by your `pd.read_parquet` calls and your anchor catalogues. `labels.build_labels` expects the anchors to carry the catalogue period (`pl_orbper`) and, if available, the RV minimum astrometric signature (`pl_assini_mas`), plus the optional footprint and single-star flags handled by `labels.filter_anchors`. `orbit_reality.configure` points the supervised baseline to a directory of per-model tables.
 
-The upstream stage runs on its own synthetic transit table.
-
-```python
-from gaiavet import make_synthetic_transits, epochs
-
-s = make_synthetic_transits(n_sources=400, seed=0)
-df = epochs.add_magnitudes(epochs.attach_source_columns(s["transits"], s["sources"],
-                                                        [c for c in s["sources"].columns if c.startswith("phot_")]))
-df = epochs.add_ccd_index(df)
-epochs.flag_fractions(df, by="gate", top=5)                                   # which flags come with which gate
-long, summary = epochs.retention_by_magnitude(df, {"baseline": [0], "extended": [0, 4096, 1024]})
-epochs.plot_retention(long)                                                   # measurements kept per star vs magnitude
-per_source, dups = epochs.duplicate_transits(df, threshold_s=100)
-```
-
 ## Notebooks
 
 | Notebook | Content |
 |---|---|
-| [`00_epoch_quality_flags.ipynb`](notebooks/00_epoch_quality_flags.ipynb) | flags per gate, window class and CCD column, retention curves of two whitelists versus magnitude, duplicated transits |
 | [`01_explore_and_cluster.ipynb`](notebooks/01_explore_and_cluster.ipynb) | `GaiaExplorer` on a table and its cut subsets, normalisation, UMAP, HDBSCAN, purity of the clusters in the cuts |
 | [`02_pu_orbit_scoring.ipynb`](notebooks/02_pu_orbit_scoring.ipynb) | the full PU pipeline, anchors, labels, features, bagging, held-out validation, calibration, operating curve, SHAP |
 | [`03_orbit_reality_supervised.ipynb`](notebooks/03_orbit_reality_supervised.ipynb) | the calibrated logistic baseline with self-labels and with RV anchors (needs the per-model tables on disk) |
 | [`04_vae_latent_space.ipynb`](notebooks/04_vae_latent_space.ipynb) | residual VAE on the quality features, latent diagnostics, latent planes |
 
-The notebooks are stored without outputs. All but the third run on the synthetic samples in a few minutes on a laptop.
+The notebooks are stored without outputs. The first, second and fourth run on the synthetic sample in a few minutes on a laptop.
 
 ## Repository layout
 
 | File | Role |
 |---|---|
-| `gaiavet/epochs.py` | per-CCD table preparation, flags per gate / window class / CCD column, retention per whitelist and magnitude, duplicated transits |
 | `gaiavet/explorer.py` | `GaiaExplorer`, multi-table exploration, cleaning, normalisation, UMAP, clustering, plots |
 | `gaiavet/features.py` | derived features, image-domain join, physical cut, table clean-up, feature matrix |
 | `gaiavet/labels.py` | anchor filtering, recovered-orbit curation (period and amplitude match), label sets |
 | `gaiavet/pu.py` | PU bagging with anchored negatives, model families, held-out validation, calibration, operating curve, SHAP helpers |
 | `gaiavet/orbit_reality.py` | calibrated supervised scorer, RV labels and cross-domain self-labels, train on the full table, apply to the delivered selection |
 | `gaiavet/vae.py` | residual VAE, training with KL warm-up, latent diagnostics |
-| `gaiavet/synthetic.py` | synthetic solution tables, anchor catalogues and transit tables |
-| `notebooks/` | the five notebooks above |
+| `gaiavet/synthetic.py` | synthetic solution tables and anchor catalogues |
+| `notebooks/` | the four notebooks above |
 | `tests/` | pytest suite on the synthetic sample, run by the GitHub Actions workflow |
 
 ## Development
@@ -141,9 +120,11 @@ ruff check .      # linter (syntax errors, undefined names, unused imports)
 pytest -q         # test suite, about half a minute on a laptop
 ```
 
-The tests build a synthetic sample and check the anchor curation (mismatched periods are never positives, a tighter tolerance only removes positives), the label sets (disjoint and complete), the derived features and the clean-up, the bagging (anchored rows are never scored, out-of-bag counts, reproducibility with a seed, separation of the two synthetic populations), the held-out validation and calibration (monotonic, honest out-of-fold), the explorer (membership columns, cleaning, normalisation), the supervised pipeline, the VAE and the epoch tools (magnitude round trip, CCD numbering, flag fractions summing to one, a superset whitelist never keeping less, injected duplicates recovered). The same two commands run in GitHub Actions ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) on Python 3.10 and 3.12 for every push to `main` and every pull request.
+The tests build a synthetic sample and check the anchor curation (mismatched periods are never positives, a tighter tolerance only removes positives), the label sets (disjoint and complete), the derived features and the clean-up, the bagging (anchored rows are never scored, out-of-bag counts, reproducibility with a seed, separation of the two synthetic populations), the held-out validation and calibration (monotonic, honest out-of-fold), the explorer (membership columns, cleaning, normalisation), the supervised pipeline and the VAE. The same two commands run in GitHub Actions ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) on Python 3.10 and 3.12 for every push to `main` and every pull request.
 
 ## Related work
+
+The stage before this one, the quality analysis of the individual measurements that feed the fits (processing flags per gate, window class and CCD, retention curves of flag whitelists versus magnitude, duplicated transits), lives in [GaiaDR4-epoch-flags](https://github.com/kanti92/GaiaDR4-epoch-flags).
 
 The closest published approach is Sahlmann & Gómez (2025), who search for substellar-companion outliers among the Gaia DR3 astrometric orbits with an ensemble of gradient-boosting and balanced random-forest classifiers and discard the same proximity confounders. It has confirmed positives but no set of confirmed spurious solutions to train against, so the alias mode surfaces only by hand after the fact. The anchored negatives of this package are the asset that turns that failure mode into a supervised one.
 
