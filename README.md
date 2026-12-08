@@ -7,19 +7,31 @@
 [![tests](https://github.com/kanti92/GaiaDR4-orbit-vetting/actions/workflows/tests.yml/badge.svg)](https://github.com/kanti92/GaiaDR4-orbit-vetting/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Machine-learning vetting of astrometric orbital solutions from the [Gaia](https://www.cosmos.esa.int/web/gaia) mission. Given a catalogue of Keplerian fits to the astrometric motion of stars, the package answers one question per source, **is this orbit real, or is it a spurious fit?**, with a calibrated score instead of a yes/no threshold. It was developed during my work in the Gaia Data Processing and Analysis Consortium (DPAC) on the exoplanet and substellar-companion pipeline, in preparation for Gaia Data Release 4. This repository contains the code and the method; the data products, the anchor catalogues and the results belong to the consortium and are not included.
+Machine-learning vetting of the orbit catalogue of the [Gaia](https://www.cosmos.esa.int/web/gaia) space mission. The catalogue lists, for hundreds of thousands of stars, an orbit fitted to the motion of the star, and a fraction of those orbits are not real. The package answers one question per star, **is this orbit real, or is it a spurious fit?**, with a calibrated probability instead of a yes/no threshold. It was developed during my work in the Gaia Data Processing and Analysis Consortium (DPAC) on the exoplanet and substellar-companion pipeline, in preparation for Gaia Data Release 4. This repository contains the code and the method. The data products, the anchor catalogues and the results belong to the consortium and are not included.
 
 ## The problem
 
-Gaia measures the position of each star about a hundred times over the mission. A companion makes the star wobble, and the pipeline fits a Keplerian orbit when the wobble is significant. The catalogue of such fits is large and mixed. The danger is not the absence of signal, most solutions have signal. The danger is the **spurious orbit**, typically a long-period binary whose partially covered arc is fitted with a shorter-period, smaller-amplitude Keplerian, or a scan-angle artefact dressed as an orbit. Axis-aligned threshold cuts on a handful of quality indicators (the usual wide and tight selections) lose real companions just below a threshold and keep spurious fits that pass every cut.
+### The data
 
-Supervised classification needs clean labels of both classes, and here they are scarce and biased:
+Gaia is a space telescope of the European Space Agency that has measured the position on the sky of about two billion stars, roughly a hundred times each, over ten years. A star with an unseen companion, a planet or a faint star, does not move in a straight line, it wobbles around the common centre of mass. When the wobble is significant the Gaia pipeline fits a Keplerian orbit to it, the same two-body orbit that describes the planets around the Sun.
 
-- **Positives** come from radial-velocity (RV) follow-up. An RV orbit is independent of the scan geometry, so a Gaia fit whose period and amplitude agree with the RV orbit is a recovered, real orbit. A listed companion is not enough, the fit must have recovered it.
-- **Negatives** are the few sources where RV proves the astrometric orbit wrong, long-period drifts fitted as short-period aliases and flat RV stars with a fitted orbit.
-- Everything else is **unlabeled**, and it is *not* a clean negative pool. It is enriched in genuine but unconfirmed companions. Treating it as "negative" is false, which is the setting of positive-unlabeled (PU) learning.
+The outcome is a table with one row per star and a few dozen columns. Some columns are the fitted orbital parameters, the period, the eccentricity, the inclination and the angular size of the wobble. The rest are diagnostics of the fit, how significant the orbit is against a no-orbit model, how good the fit is, how large the residuals are, how well constrained the period is, and the amplitude of harmonics tied to the scanning pattern of the satellite. Nothing in the table says whether a row is a real orbit or not.
 
-A second trap is the selection function. RV surveys observe bright, nearby stars, so parallax and brightness separate the labelled sources from the bulk with no relation to the reality of the orbit. A model that sees them learns the survey, scores the confirmed negatives high because they are also bright and nearby, and looks excellent on paper. Every model here is built on *mechanism* features only, significance of the orbit, goodness of fit, scan-angle harmonics, how well constrained the period is, and the proximity features are held out on purpose.
+### The task
+
+Each row has to be classified as a **real orbit** or a **spurious fit**, and the output should be a probability, so that a user can choose the operating point. A spurious fit is an orbit that the pipeline found where there is none, or a wrong orbit where there is a real one. The two typical cases are a binary star whose orbit is much longer than the ten years of data, so that the short arc observed is fitted with a shorter, smaller orbit that does not exist, and an artefact of the scanning pattern of the satellite that happens to look periodic. Both have signal, both pass many quality checks. The current practice is a set of threshold cuts on a handful of quality indicators (a wide and a tight selection). Cuts are axis-aligned, they lose real companions that fall just below one threshold and keep spurious fits that pass every cut.
+
+### The labels
+
+Labels are scarce and one-sided, which is what makes this a machine-learning problem rather than a supervised classification exercise.
+
+- **Positives**, a few hundred rows, are stars whose companion has also been seen with an independent technique, radial velocity, the periodic Doppler shift of the light of the star. Radial velocity knows nothing about the scanning pattern of Gaia, so when the period and the amplitude of the Gaia orbit agree with the radial-velocity orbit, the Gaia fit has recovered a real orbit. A companion merely listed in a catalogue is not enough, the fit must have recovered it.
+- **Negatives**, a few tens of rows, are stars where radial velocity proves the Gaia orbit wrong, a slow drift that Gaia fitted as a short orbit, or a star with a flat radial-velocity curve and a fitted orbit anyway.
+- **Everything else is unlabelled**, hundreds of thousands of rows, and it is *not* a clean negative set. It contains real orbits of companions that nobody has confirmed yet, in unknown proportion. Training a classifier with the unlabelled rows as negatives teaches it that real orbits are negative. This is the setting of positive-unlabelled (PU) learning.
+
+### The trap
+
+Radial-velocity surveys observe bright, nearby stars. Brightness and distance therefore separate the labelled rows from the bulk of the table, with no relation to whether the orbit is real. A model that sees these columns learns the survey, not the orbit. It scores the confirmed negatives high because they are also bright and nearby, and it looks excellent on every validation metric. Every model in this repository is built on *mechanism* features only, significance of the orbit, goodness of fit, scan-angle harmonics, how well constrained the period is, and the brightness and distance columns are held out on purpose.
 
 ## What the package does
 
