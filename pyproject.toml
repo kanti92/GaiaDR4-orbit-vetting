@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gaiavet"
+version = "0.1.0"
+description = "Vetting of Gaia astrometric orbital solutions: clustering, PU learning with anchored negatives and calibrated orbit-reality scores"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Carles Cantero Mitjans" }]
+requires-python = ">=3.10"
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "scikit-learn",
+    "matplotlib",
+    "seaborn",
+    "pyarrow",
+]
+
+[project.optional-dependencies]
+boosting = ["lightgbm", "xgboost"]
+clustering = ["umap-learn", "hdbscan"]
+vae = ["torch"]
+shap = ["shap"]
+dev = ["pytest", "ruff", "lightgbm"]
+
+[project.urls]
+Repository = "https://github.com/kanti92/gaia-orbit-vetting"
+
+[tool.setuptools.packages.find]
+include = ["gaiavet*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# Errors that break the code (syntax, undefined names, unused imports); the style is left as it is
+select = ["E9", "F"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning", "ignore::UserWarning"]

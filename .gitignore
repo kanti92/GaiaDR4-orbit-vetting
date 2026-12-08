@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Data and outputs never go in the repository
+*.parquet
+*.csv
+*.gbin
+*.fits
+*.votable
+figures/
+scores/

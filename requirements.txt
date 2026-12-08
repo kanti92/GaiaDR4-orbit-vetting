@@ -1,0 +1,13 @@
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+seaborn
+pyarrow
+lightgbm
+xgboost        # optional, one more family of the PU ensemble
+umap-learn     # optional, GaiaExplorer.reduce_dim
+hdbscan        # optional, soft HDBSCAN clustering
+shap           # optional, feature attribution
+torch          # optional, gaiavet.vae
