@@ -16,4 +16,5 @@ dist/
 *.fits
 *.votable
 figures/
+!docs/figures/
 scores/
